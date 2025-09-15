@@ -8,7 +8,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
-app.use(cors()); // allow requests (for hackathon allow all). Restrict later.
+app.use(cors()); // allow requests (for hackathon allow all). I can restrict later
 app.use(express.json()); // parse JSON bodies
 
 // Connect to MongoDB Atlas
@@ -23,9 +23,7 @@ mongoose
     process.exit(1);
   });
 
-/*
- * ROUTES - basic user CRUD + signup/login
- */
+// ROUTES - basic user CRUD + signup/login
 
 // Health
 app.get("/", (req, res) => res.json({ ok: true, message: "Backend is live" }));
@@ -33,27 +31,29 @@ app.get("/", (req, res) => res.json({ ok: true, message: "Backend is live" }));
 // SIGNUP - create user
 app.post("/api/signup", async (req, res) => {
   try {
-    const { username, email, password, age, gender, grade } = req.body;
-    if (!username || !email || !password)
+    const { username, phone, email, password, age, gender, grade } = req.body;
+    if (!username || !phone || !password)
       return res
         .status(400)
-        .json({ message: "username, email, password required" });
+        .json({ message: "username, mobile number, password required" });
 
-    // check duplicates
-    const existing = await User.findOne({ $or: [{ email }, { username }] });
+    //check duplicates
+    const existing = await User.findOne({ $or: [{ phone }, { username }] });
     if (existing)
       return res
         .status(400)
-        .json({ message: "Email or username already in use" });
+        .json({ message: "Mobile number or username already in use" });
 
     const user = await User.create({
       username,
+      phone,
       email,
       password,
       age,
       gender,
       grade,
     });
+
     // remove password before returning
     const obj = user.toObject();
     delete obj.password;
@@ -64,14 +64,16 @@ app.post("/api/signup", async (req, res) => {
   }
 });
 
-// LOGIN - check credentials
+// LOGIN - and check credentials(kinda necessary data)
 app.post("/api/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password)
-      return res.status(400).json({ message: "email and password required" });
+    const { phone, password } = req.body;
+    if (!phone || !password)
+      return res
+        .status(400)
+        .json({ message: "mobile number and password required" });
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ phone });
     if (!user) return res.status(404).json({ message: "User not found" });
 
     const match = await user.comparePassword(password);

@@ -4,9 +4,19 @@ const bcrypt = require("bcryptjs");
 const userSchema = new mongoose.Schema(
   {
     username: { type: String, required: true, unique: true, trim: true },
-    email: {
+    phone: {
       type: String,
       required: true,
+      unique: true,
+      validate: {
+        validator: function (v) {
+          return /^\d{10}$/.test(v);
+        },
+        message: (props) => `${props.value} is not a valid mobile number!`,
+      },
+    },
+    email: {
+      type: String,
       unique: true,
       lowercase: true,
       trim: true,
